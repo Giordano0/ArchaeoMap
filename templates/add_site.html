@@ -1,0 +1,119 @@
+{% extends "layout.html" %}
+
+{% block title %}Add Site{% endblock %}
+
+{% block main %}
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <div class="card shadow-sm border-0 p-4">
+            <h3 class="fw-bold mb-1">Add a New Archaeological Site</h3>
+            <p class="text-muted mb-4">Fill in the details and click on the map to set the exact coordinates.</p>
+
+            <form method="post" action="/add_site">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Site Name *</label>
+                            <input type="text" name="name" class="form-control" placeholder="e.g. Nuraghe Palmavera" required>
+                        </div>
+
+                        <div class="row g-2 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Category *</label>
+                                <select name="category" class="form-select" required>
+                                    <option value="" disabled selected>Select...</option>
+                                    <option value="Nuraghe">Nuraghe</option>
+                                    <option value="Domus de Janas">Domus de Janas</option>
+                                    <option value="Giants' Tomb">Giants' Tomb</option>
+                                    <option value="Sacred Well">Sacred Well</option>
+                                    <option value="Ancient City">Ancient City</option>
+                                    <option value="Temple">Temple</option>
+                                    <option value="Sanctuary">Sanctuary</option>
+                                    <option value="Necropolis">Necropolis</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Historical Era *</label>
+                                <select name="era" class="form-select" required>
+                                    <option value="" disabled selected>Select...</option>
+                                    <option value="Neolithic">Neolithic</option>
+                                    <option value="Copper Age">Copper Age</option>
+                                    <option value="Bronze Age">Bronze Age</option>
+                                    <option value="Iron Age">Iron Age</option>
+                                    <option value="Phoenician-Punic">Phoenician-Punic</option>
+                                    <option value="Roman">Roman</option>
+                                    <option value="Medieval">Medieval</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Municipality *</label>
+                            <input type="text" name="municipality" class="form-control" placeholder="e.g. Alghero" required>
+                        </div>
+
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label class="form-label fw-semibold">Latitude *</label>
+                                <input type="number" step="any" id="lat-input" name="latitude" class="form-control" placeholder="40.5947" required>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label fw-semibold">Longitude *</label>
+                                <input type="number" step="any" id="lon-input" name="longitude" class="form-control" placeholder="8.2428" required>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Image URL (optional)</label>
+                            <input type="url" name="image_url" class="form-control" placeholder="https://...">
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Historical Description *</label>
+                            <textarea name="description" class="form-control" rows="4" placeholder="Describe the history and architectural features of the site..." required></textarea>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Pick Location on Map</label>
+                        <div id="picker-map"></div>
+                        <small class="text-muted d-block mt-2">Click anywhere on the map to automatically fill latitude and longitude.</small>
+                    </div>
+                </div>
+
+                <hr class="my-4">
+                <button type="submit" class="btn btn-primary px-4">Publish Site</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        const pickerMap = L.map("picker-map").setView([40.05, 9.05], 8);
+        L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}", {
+            attribution: "Tiles &copy; Esri"
+        }).addTo(pickerMap);
+
+        let marker = null;
+        const latInput = document.getElementById("lat-input");
+        const lonInput = document.getElementById("lon-input");
+
+        pickerMap.on("click", (e) => {
+            const lat = e.latlng.lat.toFixed(5);
+            const lon = e.latlng.lng.toFixed(5);
+
+            latInput.value = lat;
+            lonInput.value = lon;
+
+            if (marker) {
+                marker.setLatLng(e.latlng);
+            } else {
+                marker = L.marker(e.latlng).addTo(pickerMap);
+            }
+        });
+    });
+</script>
+{% endblock %}

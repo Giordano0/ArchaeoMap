@@ -1,0 +1,164 @@
+{% extends "layout.html" %}
+
+{% block title %}Geography Quiz{% endblock %}
+
+{% block main %}
+<div class="card shadow-sm border-0 p-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <span class="badge bg-dark" id="round-badge">Question 1 of {{ questions|length }}</span>
+            <h4 class="fw-bold mt-2 mb-0" id="question-title">Loading...</h4>
+            <small class="text-muted" id="question-meta"></small>
+        </div>
+        <div class="text-end">
+            <span class="text-muted small d-block">Total Score</span>
+            <span class="fs-3 fw-bold text-primary" id="total-score">0</span>
+        </div>
+    </div>
+
+    <div id="quiz-map" class="mb-3"></div>
+
+    <div id="feedback-box" class="alert d-none mb-3"></div>
+
+    <div class="d-flex justify-content-between align-items-center">
+        <span class="text-muted small" id="instruction-text">Click on the map where you think this site is located, then confirm.</span>
+        <div>
+            <button id="confirm-btn" class="btn btn-primary" disabled>Confirm Location</button>
+            <button id="next-btn" class="btn btn-success d-none">Next Question &rarr;</button>
+            <a href="/quiz" id="restart-btn" class="btn btn-outline-primary d-none">Play Again</a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const questions = {{ questions | tojson }};
+    let currentIndex = 0;
+    let totalScore = 0;
+    let guessMarker = null;
+    let actualMarker = null;
+    let distanceLine = null;
+    let selectedLatLng = null;
+
+    document.addEventListener("DOMContentLoaded", () => {
+        const quizMap = L.map("quiz-map").setView([40.05, 9.05], 8);
+        L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Physical_Map/MapServer/tile/{z}/{y}/{x}", {
+            maxZoom: 8,
+            attribution: "Tiles &copy; Esri"
+        }).addTo(quizMap);
+
+        const roundBadge = document.getElementById("round-badge");
+        const questionTitle = document.getElementById("question-title");
+        const questionMeta = document.getElementById("question-meta");
+        const totalScoreEl = document.getElementById("total-score");
+        const feedbackBox = document.getElementById("feedback-box");
+        const confirmBtn = document.getElementById("confirm-btn");
+        const nextBtn = document.getElementById("next-btn");
+        const restartBtn = document.getElementById("restart-btn");
+        const instructionText = document.getElementById("instruction-text");
+
+        function loadQuestion() {
+            const q = questions[currentIndex];
+            roundBadge.textContent = `Question ${currentIndex + 1} of ${questions.length}`;
+            questionTitle.textContent = `Where is "${q.name}"?`;
+            questionMeta.textContent = `${q.category} • ${q.era}`;
+
+            feedbackBox.classList.add("d-none");
+            confirmBtn.classList.remove("d-none");
+            confirmBtn.disabled = true;
+            nextBtn.classList.add("d-none");
+            selectedLatLng = null;
+
+            if (guessMarker) {
+                quizMap.removeLayer(guessMarker);
+                guessMarker = null;
+            }
+            if (actualMarker) {
+                quizMap.removeLayer(actualMarker);
+                actualMarker = null;
+            }
+            if (distanceLine) {
+                quizMap.removeLayer(distanceLine);
+                distanceLine = null;
+            }
+            quizMap.setView([40.05, 9.05], 8);
+        }
+
+        quizMap.on("click", (e) => {
+            if (!nextBtn.classList.contains("d-none") || !restartBtn.classList.contains("d-none")) return;
+            selectedLatLng = e.latlng;
+            confirmBtn.disabled = false;
+
+            if (guessMarker) {
+                guessMarker.setLatLng(e.latlng);
+            } else {
+                guessMarker = L.marker(e.latlng).addTo(quizMap);
+            }
+        });
+
+        confirmBtn.addEventListener("click", async () => {
+            if (!selectedLatLng) return;
+            confirmBtn.disabled = true;
+
+            const q = questions[currentIndex];
+            const res = await fetch("/api/quiz/check", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    site_id: q.id,
+                    lat: selectedLatLng.lat,
+                    lon: selectedLatLng.lng
+                })
+            });
+            const data = await res.json();
+
+            totalScore += data.points;
+            totalScoreEl.textContent = totalScore;
+
+            const actualLatLng = [data.actual_lat, data.actual_lon];
+            actualMarker = L.circleMarker(actualLatLng, {
+                color: "#198754",
+                fillColor: "#198754",
+                fillOpacity: 0.9,
+                radius: 9
+            }).addTo(quizMap).bindPopup(`Actual location (${data.municipality})`).openPopup();
+
+            distanceLine = L.polyline([selectedLatLng, actualLatLng], {
+                color: "#dc3545",
+                dashArray: "6, 6"
+            }).addTo(quizMap);
+
+            quizMap.fitBounds(distanceLine.getBounds(), { padding: [50, 50] });
+
+            feedbackBox.className = "alert alert-info mb-3";
+            feedbackBox.innerHTML = `Distance: <strong>${data.distance_km} km</strong> (Municipality of ${data.municipality}) &mdash; You earned <strong>+${data.points} points</strong>!`;
+            feedbackBox.classList.remove("d-none");
+
+            confirmBtn.classList.add("d-none");
+
+            if (currentIndex < questions.length - 1) {
+                nextBtn.classList.remove("d-none");
+            } else {
+                instructionText.textContent = `Quiz completed! Final score: ${totalScore} / ${questions.length * 1000}`;
+                restartBtn.classList.remove("d-none");
+                await fetch("/api/quiz/save", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        score: totalScore,
+                        total_questions: questions.length
+                    })
+                });
+            }
+        });
+
+        nextBtn.addEventListener("click", () => {
+            currentIndex++;
+            loadQuestion();
+        });
+
+        loadQuestion();
+    });
+</script>
+{% endblock %}

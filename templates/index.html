@@ -1,0 +1,54 @@
+{% extends "layout.html" %}
+
+{% block title %}Explore Sardinia{% endblock %}
+
+{% block main_class %}container-fluid p-0{% endblock %}
+
+{% block main %}
+<div class="row g-0">
+    <!-- Sidebar Filters & Sites List -->
+    <div id="sidebar" class="col-md-4 col-lg-3 p-3">
+        <h5 class="fw-bold mb-3">Filter Archaeological Sites</h5>
+
+        <div class="mb-2">
+            <input type="text" id="search-input" class="form-control form-control-sm" placeholder="Search by name or municipality...">
+        </div>
+
+        <div class="mb-2">
+            <select id="category-select" class="form-select form-select-sm">
+                <option value="">All categories</option>
+                {% for c in categories %}
+                    <option value="{{ c.category }}">{{ c.category }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="mb-3">
+            <select id="era-select" class="form-select form-select-sm">
+                <option value="">All historical eras</option>
+                {% for e in eras %}
+                    <option value="{{ e.era }}">{{ e.era }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <small class="text-muted" id="results-count">Loading...</small>
+            <button id="reset-filters" class="btn btn-link btn-sm p-0 text-decoration-none">Reset</button>
+        </div>
+
+        <div id="sites-list" class="d-flex flex-column gap-2">
+            <!-- Populated dynamically by map.js -->
+        </div>
+    </div>
+
+    <!-- Leaflet Map -->
+    <div class="col-md-8 col-lg-9">
+        <div id="map"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/map.js"></script>
+{% endblock %}

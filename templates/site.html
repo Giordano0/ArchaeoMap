@@ -1,0 +1,92 @@
+{% extends "layout.html" %}
+
+{% block title %}{{ site.name }}{% endblock %}
+
+{% block main %}
+<div class="mb-3">
+    <a href="/" class="btn btn-outline-secondary btn-sm">&larr; Back to map</a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card shadow-sm border-0 p-4">
+            <div class="d-flex flex-wrap gap-2 mb-2">
+                <span class="badge bg-primary">{{ site.category }}</span>
+                <span class="badge bg-secondary">{{ site.era }}</span>
+                <span class="badge bg-light text-dark border">{{ site.municipality }}</span>
+            </div>
+
+            <h2 class="fw-bold mb-3">{{ site.name }}</h2>
+
+            {% if site.image_url %}
+                <img src="{{ site.image_url }}" alt="{{ site.name }}" class="site-detail-img mb-3">
+            {% endif %}
+
+            <p class="lead fs-6">{{ site.description }}</p>
+
+            <hr>
+            <div class="d-flex justify-content-between text-muted small">
+                <span>Coordinates: {{ site.latitude }}, {{ site.longitude }}</span>
+                {% if site.author %}
+                    <span>Added by: <strong>{{ site.author }}</strong></span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <!-- Location Minimap -->
+        <div class="card shadow-sm border-0 p-3 mb-4">
+            <h6 class="fw-bold mb-2">Geographic Location</h6>
+            <div id="site-mini-map" style="height: 230px; border-radius: 6px;"></div>
+        </div>
+
+        <!-- Exploration Log -->
+        <div class="card shadow-sm border-0 p-4">
+            <h5 class="fw-bold mb-3">Exploration Log</h5>
+            {% if session.get("user_id") %}
+                <form method="post" action="/site/{{ site.id }}">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Visit Status</label>
+                        <select name="status" class="form-select">
+                            <option value="wishlist" {% if user_site and user_site.status == 'wishlist' %}selected{% endif %}>Want to visit (Wishlist)</option>
+                            <option value="visited" {% if user_site and user_site.status == 'visited' %}selected{% endif %}>Visited</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Personal Notes</label>
+                        <textarea name="notes" class="form-control" rows="3" placeholder="Field notes, visiting hours, tips...">{{ user_site.notes if user_site and user_site.notes else '' }}</textarea>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" name="action" value="save" class="btn btn-primary flex-grow-1">Save to Profile</button>
+                        {% if user_site %}
+                            <button type="submit" name="action" value="remove" class="btn btn-outline-danger">Remove</button>
+                        {% endif %}
+                    </div>
+                </form>
+            {% else %}
+                <p class="text-muted small mb-3">Log in to save this monument to your visited list or wishlist.</p>
+                <a href="/login" class="btn btn-outline-primary w-100">Log In to Save</a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        const lat = {{ site.latitude }};
+        const lon = {{ site.longitude }};
+        const miniMap = L.map("site-mini-map").setView([lat, lon], 13);
+
+        L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}", {
+            attribution: "Tiles &copy; Esri"
+        }).addTo(miniMap);
+
+        L.marker([lat, lon]).addTo(miniMap).bindPopup("{{ site.name }}").openPopup();
+    });
+</script>
+{% endblock %}

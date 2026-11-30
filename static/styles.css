@@ -1,0 +1,48 @@
+/* Custom styles for ArchaeoMap (developed with AI assistance) */
+
+#map {
+    height: calc(100vh - 56px);
+    width: 100%;
+    z-index: 1;
+}
+
+#sidebar {
+    height: calc(100vh - 56px);
+    overflow-y: auto;
+    background-color: #ffffff;
+    border-right: 1px solid #dee2e6;
+}
+
+#quiz-map, #picker-map {
+    height: 450px;
+    width: 100%;
+    border-radius: 8px;
+    border: 1px solid #ced4da;
+}
+
+.site-card {
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.site-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+}
+
+.site-detail-img {
+    max-height: 420px;
+    width: 100%;
+    object-fit: cover;
+    border-radius: 8px;
+}
+
+@media (max-width: 768px) {
+    #sidebar {
+        height: auto;
+        max-height: 45vh;
+    }
+    #map {
+        height: 55vh;
+    }
+}
